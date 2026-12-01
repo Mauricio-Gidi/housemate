@@ -52,3 +52,25 @@ jobs:
           grep -Fq 'FireModeCommand: Command executed successfully' scenario-output.txt
           grep -Fq 'Access denied: control_light on house1:livingroom:light1_2' scenario-output.txt
           echo 'Integration smoke-test checkpoints found.'
+
+      - name: Verify recruiter quick demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -cp build cscie97.asn4.housemate.test.TestDriver examples/quick-demo.txt > quick-demo-output.txt 2>&1
+          if grep -Fq 'Script failed:' quick-demo-output.txt; then
+            cat quick-demo-output.txt
+            exit 1
+          fi
+          grep -Fxq 'true' quick-demo-output.txt
+          grep -Fq 'Access denied: view_status on home2:kitchen' quick-demo-output.txt
+          grep -Fq 'Access denied: control_light on home1:kitchen:kitchen_light' quick-demo-output.txt
+          grep -Fq 'SIMULATED 911 call: fire in home1:kitchen' quick-demo-output.txt
+          grep -Fq 'FireModeCommand: Command executed successfully' quick-demo-output.txt
+          error_count=$(grep -c '^Error on line ' quick-demo-output.txt || true)
+          test "$error_count" -eq 2
+          if grep -Eq '\[(FAIL|PARTIAL)\]' quick-demo-output.txt; then
+            cat quick-demo-output.txt
+            exit 1
+          fi
+          echo 'Quick demo passed: expected access denials and fire response verified.'

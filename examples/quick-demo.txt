@@ -1,0 +1,48 @@
+# HouseMate quick tour — simulated events and resource-scoped permissions
+# Demonstration credentials are local to this in-memory example.
+bootstrap_admin, admin, Administrator, admin, demo-password
+login, admin, demo-password
+
+# Grant the administrator permission to configure users and resources.
+define_permission, user_admin, "User Administrator", "Manage users and resources"
+define_role, admin_role, "Administrator", "System administration"
+add_role_to_user, admin, admin_role
+add_entitlement_to_role, admin_role, user_admin
+define_role, adult_resident, "Adult Resident", "House resident"
+
+# Model two homes and a fire-ready home with an occupant.
+define house home1 address Demo Street 1
+define room kitchen floor 1 type kitchen house home1 windows 1
+define room bedroom floor 2 type bedroom house home1 windows 1
+define house home2 address Demo Street 2
+define room kitchen floor 1 type kitchen house home2 windows 1
+define occupant alex type adult
+add occupant alex to_house home1
+define appliance kitchen_light type light room home1:kitchen
+define appliance bedroom_light type light room home1:bedroom
+define appliance kitchen_voice type ava room home1:kitchen
+define appliance bedroom_voice type ava room home1:bedroom
+define appliance kitchen_thermostat type thermostat room home1:kitchen
+define sensor camera type camera room home1:kitchen
+define sensor smoke_detector type smoke_detector room home1:kitchen
+
+# Make a read-only user whose role applies only to Home 1.
+define_permission, view_status, "View Status", "Read house and device status"
+define_role, viewer, "Viewer", "View devices"
+add_entitlement_to_role, viewer, view_status
+create_user, visitor, "Visitor"
+add_user_credential, visitor, password, visitor-password
+create_resource_role, home1_viewer, viewer, home1
+add_resource_role_to_user, visitor, home1_viewer
+
+# An allowed request, then two expected denials.
+login, visitor, visitor-password
+check_access, auth_token, view_status, home1:kitchen
+check_access, auth_token, view_status, home2:kitchen
+check_access, auth_token, control_light, home1:kitchen:kitchen_light
+
+# Log in as the administrator and trigger the simulated fire.
+login, admin, demo-password
+set appliance home1:kitchen:kitchen_thermostat status temperature value 20
+set sensor home1:kitchen:camera status occupantdetected value alex
+set sensor home1:kitchen:smoke_detector status mode value fire
